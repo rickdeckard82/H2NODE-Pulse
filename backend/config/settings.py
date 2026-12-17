@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -86,6 +87,8 @@ TURNSTILE_SECRET_KEY = (
     if _turnstile_file
     else os.environ.get("TURNSTILE_SECRET_KEY", "").strip()
 )
+# O token só vale se foi resolvido em um dos endereços do próprio portal.
+TURNSTILE_HOSTNAMES = {urlsplit(origin).hostname for origin in CSRF_TRUSTED_ORIGINS}
 TURNSTILE_ENABLED = bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY)
 if ENVIRONMENT == "production" and bool(TURNSTILE_SITE_KEY) != bool(TURNSTILE_SECRET_KEY):
     raise ImproperlyConfigured("Configure TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY together")

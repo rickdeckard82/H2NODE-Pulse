@@ -5,6 +5,7 @@ type TurnstileApi = {
     el: HTMLElement,
     opts: {
       sitekey: string;
+      action: string;
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -41,10 +42,12 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 function TurnstileWidget({
   siteKey,
+  action,
   onToken,
   resetSignal,
 }: {
   siteKey: string;
+  action: string;
   onToken: (token: string) => void;
   resetSignal: number;
 }) {
@@ -61,6 +64,7 @@ function TurnstileWidget({
         if (cancelled || !box.current) return;
         widget.current = t.render(box.current, {
           sitekey: siteKey,
+          action,
           callback: (token) => cb.current(token),
           "expired-callback": () => cb.current(""),
           "error-callback": () => cb.current(""),
@@ -69,10 +73,12 @@ function TurnstileWidget({
       .catch(() => cb.current(""));
     return () => {
       cancelled = true;
+      // The token is bound to this action; the next form needs its own.
+      cb.current("");
       if (widget.current !== undefined)
         window.turnstile?.remove(widget.current);
     };
-  }, [siteKey]);
+  }, [siteKey, action]);
   useEffect(() => {
     if (resetSignal && widget.current !== undefined) {
       cb.current("");
@@ -284,6 +290,7 @@ export function Auth({
           {needsTs && (
             <TurnstileWidget
               siteKey={siteKey}
+              action={mode}
               onToken={setTsToken}
               resetSignal={tsReset}
             />

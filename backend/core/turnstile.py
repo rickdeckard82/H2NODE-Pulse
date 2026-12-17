@@ -12,7 +12,7 @@ VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 logger = logging.getLogger(__name__)
 
 
-def verify(token, remote_ip=None):
+def verify(token, action, remote_ip=None):
     if not settings.TURNSTILE_ENABLED:
         return
     error = ValidationError({"detail": "Verificação de segurança inválida. Tente novamente."})
@@ -26,7 +26,14 @@ def verify(token, remote_ip=None):
     )
     try:
         with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310
-            ok = json.load(response).get("success") is True
+            result = json.load(response)
+        ok = result.get("success") is True
+        if ok and (
+            result.get("action") != action
+            or result.get("hostname") not in settings.TURNSTILE_HOSTNAMES
+        ):
+            logger.warning("Turnstile token rejected: unexpected action or hostname")
+            ok = False
     except Exception:  # network/parse failure must not let requests through
         logger.warning("Turnstile verification unavailable")
         ok = False

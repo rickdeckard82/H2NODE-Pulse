@@ -57,7 +57,7 @@ Abra o `.env` e ajuste estes campos. Os demais podem ficar como estão.
 | `HTTP_PORT` | A porta que o proxy vai acessar | `8086` |
 | `TRUSTED_PROXY_COUNT` | Quantos proxies existem antes da API, contando o gateway interno do Pulse. Com um proxy reverso, use `2` | `2` |
 | `BOOTSTRAP_ADMIN_*` | O primeiro administrador; veja o passo 4 | |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Opcional: o captcha Cloudflare Turnstile no login e no cadastro. Vazio = desligado | |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Opcional: o captcha Cloudflare Turnstile no login, no cadastro e na recuperação de senha. Vazio = desligado. O domínio do portal precisa estar no widget e em `DJANGO_CSRF_TRUSTED_ORIGINS` | |
 | `BACKUP_*` | Opcional: o backup por FTP; veja [BACKUP.md](BACKUP.md) | |
 
 Se o `TRUSTED_PROXY_COUNT` ficar errado, o sistema registra o IP errado nos chamados, e todos

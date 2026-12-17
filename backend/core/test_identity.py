@@ -4,6 +4,7 @@ No corporate mailbox is contacted. All fixture identities use reserved .test dom
 """
 
 import base64
+import json
 import secrets
 import socketserver
 import threading
@@ -11,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from importlib import import_module
-from io import StringIO
+from io import BytesIO, StringIO
 from unittest.mock import patch
 
 import pyotp
@@ -1117,7 +1118,12 @@ class ConcurrencyTests(HTTPHelpers, TransactionTestCase):
         )
 
 
-@override_settings(TURNSTILE_ENABLED=True, TURNSTILE_SITE_KEY="site", TURNSTILE_SECRET_KEY="sec")
+@override_settings(
+    TURNSTILE_ENABLED=True,
+    TURNSTILE_SITE_KEY="site",
+    TURNSTILE_SECRET_KEY="sec",
+    TURNSTILE_HOSTNAMES={"support.company.test"},
+)
 class TurnstileTests(TestCase):
     def post(self, data):
         client = Client(enforce_csrf_checks=True)
@@ -1139,17 +1145,20 @@ class TurnstileTests(TestCase):
             response = self.post({"email": "a@x.test", "password": "x", "turnstile_token": "t"})
         self.assertEqual(response.status_code, 400)
 
+    def post_verified(self, **result):
+        body = BytesIO(json.dumps({"success": True, **result}).encode())
+        with patch("core.turnstile.urllib.request.urlopen", return_value=body):
+            return self.post({"email": "a@x.test", "password": "x", "turnstile_token": "t"})
+
     def test_valid_token_reaches_login(self):
-        class Ok:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *a):
-                return False
-
-            def read(self, *a):
-                return b'{"success": true}'
-
-        with patch("core.turnstile.urllib.request.urlopen", return_value=Ok()):
-            response = self.post({"email": "a@x.test", "password": "x", "turnstile_token": "t"})
+        response = self.post_verified(action="login", hostname="support.company.test")
         self.assertEqual(response.status_code, 403)
+
+    def test_token_from_other_action_or_hostname_rejected(self):
+        for result in (
+            {"action": "register", "hostname": "support.company.test"},
+            {"action": "login", "hostname": "evil.test"},
+            {},
+        ):
+            with self.subTest(result):
+                self.assertEqual(self.post_verified(**result).status_code, 400)

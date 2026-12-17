@@ -97,7 +97,7 @@ class AuthActionView(NoStoreMixin, generics.GenericAPIView):
         # Behind the proxies REMOTE_ADDR is the gateway, shared by everyone (TRUSTED_PROXY_COUNT).
         source = client_ip(request) or request.META.get("REMOTE_ADDR", "unknown")
         if self.action in TURNSTILE_ACTIONS:
-            turnstile.verify(token, source)
+            turnstile.verify(token, self.action, source)
         identity.rate_limit("source", source, 500)
         key = data.get("email") or str(request.session.get("pending_identity", {}).get("id", ""))
         if not key:
